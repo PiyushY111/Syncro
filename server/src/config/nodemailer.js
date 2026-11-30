@@ -2,6 +2,9 @@ import nodemailer from 'nodemailer';
 import logger from '../utils/logger/logger.js';
 
 const DEFAULT_SMTP_PORT = 587;
+// Fail well inside the shield dispatch window (25s) instead of nodemailer's 2-minute default,
+// so a blocked SMTP port (e.g. Render free tier) surfaces as a clear error rather than a gateway timeout.
+const SMTP_TIMEOUT_MS = Number(process.env.SMTP_TIMEOUT_MS) || 10_000;
 
 // Read env at send time, not import time, so module load order can never capture undefined values.
 const getSmtpConfig = () => {
@@ -28,6 +31,9 @@ const getTransporter = ({ host, port, user, pass }) => {
             port,
             secure: port === 465, // implicit TLS on 465, STARTTLS otherwise
             auth: { user, pass },
+            connectionTimeout: SMTP_TIMEOUT_MS,
+            greetingTimeout: SMTP_TIMEOUT_MS,
+            socketTimeout: SMTP_TIMEOUT_MS,
         });
         cachedTransportKey = key;
     }
@@ -57,7 +63,8 @@ const sendEmail = async (toOrObj, subject, text, html) => {
     // Option A: Send via Resend HTTP API (Bypasses Render SMTP port block!)
     if (process.env.RESEND_API_KEY) {
         try {
-            const resendFrom = process.env.SMTP_FROM || 'onboarding@resend.dev';
+            // Resend only sends from domains verified in your Resend account, so it gets its own sender.
+            const resendFrom = process.env.RESEND_FROM || process.env.SMTP_FROM || 'onboarding@resend.dev';
             const response = await fetch('https://api.resend.com/emails', {
                 method: 'POST',
                 headers: {

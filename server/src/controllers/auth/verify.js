@@ -7,6 +7,7 @@ import { ApiResponse } from '../../utils/response/apiResponse.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { hashVerificationCode, timingSafeCompare } from '../../utils/crypto.js';
 import { issueCsrfCookie, CSRF_COOKIE_NAME, csrfCookieOptions } from '../../middlewares/csrf.js';
+import { baseCookieOptions } from '../../config/cookiePolicy.js';
 import logger from '../../utils/logger/logger.js';
 import { sendVerificationCodeEmail } from '../../services/authEmails.js';
 
@@ -61,16 +62,12 @@ export const createRefreshToken = (user) => {
 };
 
 export const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  ...baseCookieOptions(),
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
 export const ACCESS_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  ...baseCookieOptions(),
   maxAge: 15 * 60 * 1000, // 15 minutes
 };
 

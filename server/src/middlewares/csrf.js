@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { timingSafeCompare } from '../utils/crypto.js';
 import { ForbiddenError } from '../utils/errors/appError.js';
+import { baseCookieOptions } from '../config/cookiePolicy.js';
 
 export const CSRF_COOKIE_NAME = 'syncro_csrf_token';
 const CSRF_HEADER_NAME = 'x-csrf-token';
@@ -18,9 +19,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * The httpOnly cookie is the thing verifyCsrfToken compares that header against.
  */
 export const csrfCookieOptions = (maxAge) => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  ...baseCookieOptions(),
   maxAge,
 });
 
